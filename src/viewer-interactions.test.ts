@@ -1,4 +1,4 @@
-import { NodeIO } from "@gltf-transform/core";
+import { getBounds } from "@gltf-transform/core";
 import { describe, expect, it, vi } from "vitest";
 import {
   BoxGeometry,
@@ -12,6 +12,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createCameraNavigation } from "./camera-navigation";
 import { visibleSceneHits } from "./scene-picking";
+import { modelIO } from "../scripts/compress-model";
 
 function setupCamera(width = 1280, height = 520) {
   const camera = new PerspectiveCamera(34, width / height, 0.05, 100);
@@ -96,7 +97,7 @@ describe("camera layout changes", () => {
   });
 
   it("places each lateral camera on the named patient's side of the actual model", async () => {
-    const model = await new NodeIO().read("public/models/kidneys.glb");
+    const model = await (await modelIO()).read("public/models/kidneys.glb");
     const { camera, navigation } = setupCamera();
     for (const [view, id] of [
       ["Left lateral", "left-kidney"],
@@ -106,11 +107,10 @@ describe("camera layout changes", () => {
         .getRoot()
         .listNodes()
         .find((candidate) => candidate.getName() === id)!;
-      const position = node
-        .getMesh()!
-        .listPrimitives()[0]
-        .getAttribute("POSITION")!;
-      const centerX = (position.getMin([])[0] + position.getMax([])[0]) / 2;
+      // World-space bounds: the compressed model's positions are quantized,
+      // with the scale and offset on the node.
+      const { min, max } = getBounds(node);
+      const centerX = (min[0] + max[0]) / 2;
       navigation.preset(view);
       expect(camera.position.x * centerX).toBeGreaterThan(0);
       expect(Math.abs(camera.position.z)).toBeLessThan(1e-6);

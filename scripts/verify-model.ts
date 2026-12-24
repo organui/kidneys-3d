@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { NodeIO } from "@gltf-transform/core";
 import manifest from "../public/models/manifest.json";
 import { structures } from "../src/anatomy";
+import { readCompressed } from "./compress-model";
 
 const bytes = new Uint8Array(
   await Bun.file("public/models/kidneys.glb").arrayBuffer(),
@@ -10,7 +10,7 @@ const actualHash = createHash("sha256").update(bytes).digest("hex");
 if (actualHash !== manifest.runtime.sha256)
   throw new Error("Runtime model checksum mismatch");
 
-const document = await new NodeIO().readBinary(bytes);
+const document = await readCompressed(bytes);
 const nodes = document.getRoot().listNodes();
 if (nodes.length !== structures.length)
   throw new Error(

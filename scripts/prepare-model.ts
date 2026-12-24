@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { Document, NodeIO } from "@gltf-transform/core";
+import { Document } from "@gltf-transform/core";
 import { unzipSync, strFromU8 } from "fflate";
 import { BufferGeometry, Color, Float32BufferAttribute } from "three";
 import { structures } from "../src/anatomy";
 import inputs from "./model-inputs.json";
+import { compress, modelIO } from "./compress-model";
 
 const sha256 = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -159,7 +160,7 @@ for (const { structure, positions, indices } of prepared) {
   geometry.dispose();
 }
 
-const runtime = await new NodeIO().writeBinary(document);
+const runtime = await (await modelIO()).writeBinary(await compress(document));
 await Bun.write("public/models/kidneys.glb", runtime);
 
 const manifest = {

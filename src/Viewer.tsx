@@ -37,6 +37,13 @@ import {
 import { visibleSceneHits } from "./scene-picking";
 import { surfacePoints } from "./framing";
 
+// The model is meshopt-compressed. Its decoder (about 8 KB gzipped, WebAssembly
+// inline) is imported when a model loads rather than with the page.
+const meshoptDecoder = () =>
+  import("three/addons/libs/meshopt_decoder.module.js").then(
+    (module) => module.MeshoptDecoder,
+  );
+
 export type { ViewerHandle } from "./camera-navigation";
 
 const viewerEvents: NonNullable<CanvasProps["events"]> = (store) => ({
@@ -292,7 +299,11 @@ export default function Viewer(props: ViewerProps) {
           new DataView(bytes.buffer).getUint32(0, true) !== 0x46546c67
         )
           throw new Error("The model file is missing or is not a valid GLB.");
-        loaded = (await new GLTFLoader().parseAsync(bytes.buffer, "")).scene;
+        loaded = (
+          await new GLTFLoader()
+            .setMeshoptDecoder(await meshoptDecoder())
+            .parseAsync(bytes.buffer, "")
+        ).scene;
         const ids = new Set<string>();
         loaded.traverse((object) => {
           if (object instanceof Mesh)
