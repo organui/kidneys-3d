@@ -51,8 +51,8 @@
   },
   "runtime": {
     "file": "kidneys.glb",
-    "bytes": 380208,
-    "sha256": "124f92d7c110071f18b0b765dc5ada53ec845fa9ce6981cd684e6ec6a60dd3c0"
+    "bytes": 82692,
+    "sha256": "b593bda464ddc2c52d0e754dabf1b25ec069f8f6a0694234e24bacf81a5ae0d2"
   },
   "structures": [
     {
